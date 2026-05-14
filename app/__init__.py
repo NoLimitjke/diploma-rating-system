@@ -1,0 +1,1 @@
+"""University Dean Office Microservice - Red Diploma Calculator."""
