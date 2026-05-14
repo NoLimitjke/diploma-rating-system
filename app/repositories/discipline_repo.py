@@ -18,14 +18,14 @@ class DisciplineRepository(BaseRepository[Discipline]):
         result = await self.session.execute(
             select(Discipline).where(Discipline.code == code)
         )
-        return result.scalar_one_or_none()
+        return result.scalars().first()
 
     async def get_by_name(self, name: str) -> Optional[Discipline]:
-        """Get discipline by name."""
+        """Get discipline by exact name."""
         result = await self.session.execute(
-            select(Discipline).where(Discipline.name.ilike(f"%{name}%"))
+            select(Discipline).where(Discipline.name == name)
         )
-        return result.scalar_one_or_none()
+        return result.scalars().first()
 
     async def get_elective(self) -> list[Discipline]:
         """Get all elective disciplines."""

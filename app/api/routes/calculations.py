@@ -1,10 +1,12 @@
 """Calculation API routes."""
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
-from app.models.entities import Group, Student, StudentGrade, Discipline, CalculationResult
+from app.models.entities import Group, Student, StudentGrade, Discipline, CalculationResult, Curriculum
 from app.models.enums import GradeType
+from app.repositories.grade_repo import GradeRepository
 from app.services.diploma_calculation import GPACalculator, QualificationEngine, ExplanationGenerator
 
 router = APIRouter(prefix="/calculations", tags=["calculations"])
@@ -88,50 +90,58 @@ async def get_calculation_results(
         if calc_result["qualified"]:
             qualified_count += 1
 
+    curriculum_info = None
+    result = await db.execute(
+        select(Curriculum).options(selectinload(Curriculum.program)).order_by(Curriculum.created_at.desc()).limit(1)
+    )
+    curriculum = result.scalars().first()
+    if curriculum:
+        degree = curriculum.program.degree_type.display_name if curriculum.program else None
+        curriculum_info = {
+            "field_of_study": curriculum.field_of_study,
+            "program_profile": curriculum.program_profile,
+            "department": curriculum.department,
+            "duration_of_study": curriculum.duration_of_study,
+            "education_form": curriculum.education_form.display_name,
+            "degree": degree,
+        }
+
     return {
         "group_id": group.id,
         "group_name": group.name,
         "total_students": len(students),
         "qualified_count": qualified_count,
         "results": results,
+        "curriculum": curriculum_info,
     }
 
 
 async def calculate_student_diploma(db: AsyncSession, student_id: str) -> dict:
-    """Calculate diploma qualification for a student."""
+    """Calculate diploma qualification using final transcript (collapsed multi-semester)."""
     result = await db.execute(select(Student).where(Student.id == student_id))
     student = result.scalar_one_or_none()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
 
-    result = await db.execute(select(StudentGrade).where(StudentGrade.student_id == student_id))
-    grades = list(result.scalars().all())
+    grade_repo = GradeRepository(db)
+    transcript = await grade_repo.get_final_transcript(student_id)
 
-    grades_data = []
     state_exam_grade = None
     vkr_grade = None
+    grades_data = []
 
-    for grade in grades:
-        result = await db.execute(select(Discipline).where(Discipline.id == grade.discipline_id))
-        discipline = result.scalar_one_or_none()
-
-        if not discipline:
-            continue
-
-        is_state_exam = discipline.is_state_exam
-        is_vkr = discipline.is_vkr
-        is_elective = discipline.is_elective
-        is_optional = discipline.is_optional
-
+    for entry in transcript:
         grades_data.append({
-            "grade": grade.grade,
-            "discipline_name": discipline.name,
-            "is_elective": is_elective,
-            "is_optional": is_optional,
+            "grade": entry["grade"],
+            "discipline_name": entry["discipline_name"],
+            "is_elective": entry["is_elective"],
+            "is_optional": entry["is_optional"],
         })
 
-        if is_state_exam and grade.grade in [GradeType.EXCELLENT, GradeType.GOOD, GradeType.SATISFACTORY]:
-            state_exam_grade = grade.grade
-        if is_vkr and grade.grade in [GradeType.EXCELLENT, GradeType.GOOD, GradeType.SATISFACTORY]:
-            vkr_grade = grade.grade
+        if entry["is_state_exam"] and entry["grade"] in [GradeType.EXCELLENT, GradeType.GOOD, GradeType.SATISFACTORY]:
+            state_exam_grade = entry["grade"]
+        if entry["is_vkr"] and entry["grade"] in [GradeType.EXCELLENT, GradeType.GOOD, GradeType.SATISFACTORY]:
+            vkr_grade = entry["grade"]
 
     gpa_details = gpa_calculator.calculate_with_details(grades_data)
     gpa = gpa_details["gpa"]

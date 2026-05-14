@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import type { UploadedFile, ProcessingState, StudentCalculationResult, SortConfig, FilterConfig } from '../types';
+import type { UploadedFile, ProcessingState, StudentCalculationResult, SortConfig, FilterConfig, CurriculumInfo } from '../types';
 
 interface AppState {
   gradesFile: UploadedFile | null;
   curriculumFile: UploadedFile | null;
   processingState: ProcessingState;
   results: StudentCalculationResult[];
+  curriculumInfo: CurriculumInfo | null;
   groupId: string | null;
   sortConfig: SortConfig;
   filterConfig: FilterConfig;
@@ -16,6 +17,7 @@ interface AppState {
   setCurriculumFile: (file: UploadedFile | null) => void;
   setProcessingState: (state: ProcessingState) => void;
   setResults: (results: StudentCalculationResult[]) => void;
+  setCurriculumInfo: (info: CurriculumInfo | null) => void;
   setGroupId: (id: string | null) => void;
   setSortConfig: (config: SortConfig) => void;
   setFilterConfig: (config: Partial<FilterConfig>) => void;
@@ -40,6 +42,7 @@ export const useAppStore = create<AppState>((set) => ({
   curriculumFile: null,
   processingState: initialProcessingState,
   results: [],
+  curriculumInfo: null,
   groupId: null,
   sortConfig: { key: 'student_name', direction: 'asc' },
   filterConfig: initialFilterConfig,
@@ -50,6 +53,7 @@ export const useAppStore = create<AppState>((set) => ({
   setCurriculumFile: (file) => set({ curriculumFile: file }),
   setProcessingState: (state) => set({ processingState: state }),
   setResults: (results) => set({ results }),
+  setCurriculumInfo: (info) => set({ curriculumInfo: info }),
   setGroupId: (id) => set({ groupId: id }),
   setSortConfig: (config) => set({ sortConfig: config, currentPage: 1 }),
   setFilterConfig: (config) => set((state) => ({
@@ -63,6 +67,7 @@ export const useAppStore = create<AppState>((set) => ({
     curriculumFile: null,
     processingState: initialProcessingState,
     results: [],
+    curriculumInfo: null,
     groupId: null,
     sortConfig: { key: 'student_name', direction: 'asc' },
     filterConfig: initialFilterConfig,

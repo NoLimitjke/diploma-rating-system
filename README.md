@@ -1,174 +1,176 @@
-# University Dean Office - Red Diploma Service
+# Деканат — Сервис расчёта красного диплома
 
-Production-grade microservice for determining student qualification for honors diploma ("red diploma") based on imported Excel academic documents.
+Микросервис для автоматического определения права студентов на получение диплома с отличием ("красный диплом") на основе загружаемых Excel-ведомостей и учебных планов.
 
-## Features
+## Возможности
 
-- **Excel Parsing**: Robust parsing of legacy .xls files with merged cells, irregular layouts, and dynamic structures
-- **Discipline Matching**: Fuzzy matching using RapidFuzz for matching grades to curriculum disciplines
-- **GPA Calculation**: Calculate Grade Point Average with proper handling of elective/optional courses
-- **Qualification Engine**: Business rules for honors diploma determination
-- **REST API**: Full REST API for import, calculation, and export operations
-- **PostgreSQL**: Normalized database schema with SQLAlchemy 2.0 async ORM
-- **Docker**: Complete containerization with Docker Compose
+- **Парсинг Excel** — извлечение данных из .xls/.xlsx файлов со сложной структурой, объединёнными ячейками, нерегулярной вёрсткой
+- **Загрузка ведомостей** — импорт оценок по семестрам с автоматическим нахождением существующих студентов (upsert)
+- **Загрузка учебных планов** — парсинг дисциплин, практик, ГИА с метаданными (факультет, кафедра, направление, профиль)
+- **Многосеместровая агрегация** — схлопывание дисциплин, идущих несколько семестров (остаётся только последняя оценка)
+- **Расчёт GPA** — вычисление среднего балла с исключением зачётов, элективов, факультативов
+- **Проверка на красный диплом** — GPA ≥ 4.75, нет «уд», ≥ 75% «отл», ГИА и ВКР — «отлично»
+- **REST API** — полный набор эндпоинтов для импорта, расчёта и экспорта
+- **Фронтенд** — веб-интерфейс на React + TypeScript с drag-and-drop загрузкой
+- **PostgreSQL** — нормализованная схема с SQLAlchemy 2.0 async ORM
+- **Docker** — полная контейнеризация (приложение + БД)
 
-## Technology Stack
+## Стек технологий
 
-| Component | Technology |
+### Бэкенд
+| Компонент | Технология |
 |-----------|------------|
-| Language | Python 3.12 |
-| Framework | FastAPI |
-| Database | PostgreSQL 15 |
+| Язык | Python 3.12 |
+| Фреймворк | FastAPI |
+| БД | PostgreSQL 15 |
 | ORM | SQLAlchemy 2.0 (async) |
-| Migrations | Alembic |
-| Validation | Pydantic v2 |
-| Excel Processing | OpenPyXL, xlrd, pandas |
-| Fuzzy Matching | RapidFuzz |
-| Containerization | Docker |
+| Валидация | Pydantic v2 |
+| Парсинг Excel | pandas, OpenPyXL, xlrd |
+| Запуск | Uvicorn |
 
-## Architecture
+### Фронтенд
+| Компонент | Технология |
+|-----------|------------|
+| Язык | TypeScript |
+| Фреймворк | React 19 |
+| Сборка | Vite 8 |
+| Стейт-менеджмент | Zustand |
+| HTTP-клиент | Axios |
+| Таблица | кастомная (сортировка, фильтр, пагинация) |
+| UI | Tailwind CSS 4 + Lucide icons |
+
+## Архитектура
 
 ```
 app/
-├── api/                  # REST API routes
-│   └── routes/
-├── core/                 # Core configuration
-├── models/               # SQLAlchemy entities & enums
-├── repositories/         # Database repositories
-├── services/             # Business logic
-│   ├── excel_parser/     # Excel parsing engine
-│   ├── discipline_matcher/
-│   ├── diploma_calculation/
-│   ├── validation/
-│   └── export/
-├── schemas/              # Pydantic schemas
-└── main.py               # Application entry point
+├── api/routes/           # REST API эндпоинты
+│   ├── imports.py        # Загрузка файлов
+│   ├── calculations.py   # Расчёт диплома
+│   ├── exports.py        # Экспорт отчётов
+│   ├── students.py       # Студенты
+│   └── system.py         # Healthcheck
+├── core/                 # Конфигурация, БД, логирование
+├── models/               # SQLAlchemy сущности + enum'ы
+├── repositories/         # Репозитории (слой доступа к БД)
+├── services/
+│   ├── excel_parser/     # Парсеры Excel (pandas)
+│   │   ├── parsers.py    # GroupExcelParser, PlanExcelParser
+│   │   └── import_manager.py  # Upsert-логика
+│   ├── diploma_calculation/   # GPA, квалификация, объяснения
+│   └── validation/       # Валидация файлов
+├── schemas/              # Pydantic схемы
+└── main.py               # Точка входа
+
+frontend/
+├── src/
+│   ├── pages/            # MainPage
+│   ├── components/       # UI компоненты (upload, table, status)
+│   ├── api/              # Axios клиент
+│   ├── store/            # Zustand store
+│   └── types/            # TypeScript типы
 ```
 
-## Prerequisites
+## Быстрый старт
 
-- Python 3.12
-- PostgreSQL 15
-- Docker & Docker Compose
+### Через Docker
 
-## Quick Start
-
-### Using Docker (Recommended)
-
-1. Clone the repository
-2. Start services:
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-3. Access the API at http://localhost:8000
-4. Visit Swagger docs at http://localhost:8000/docs
+После запуска:
+- **Бэкенд**: http://localhost:8000
+- **Swagger**: http://localhost:8000/docs
+- **Фронтенд**: http://localhost:5173 (запускается отдельно)
 
-### Local Development
+### Фронтенд (локальная разработка)
 
-1. Create virtual environment:
 ```bash
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-venv\Scripts\activate     # Windows
+cd frontend
+npm install
+npm run dev
 ```
 
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+Фронтенд доступен на http://localhost:5173, проксирует запросы к API на http://localhost:8000
 
-3. Set up PostgreSQL and update `.env` file
+## API эндпоинты
 
-4. Run database migrations:
-```bash
-alembic upgrade head
-```
+### Импорт
+| Метод | Путь | Описание |
+|-------|------|----------|
+| POST | `/imports/upload` | Загрузить Excel-файл |
+| GET | `/imports` | Список импортов |
+| GET | `/imports/{id}` | Детали импорта |
+| GET | `/imports/{id}/errors` | Ошибки импорта |
 
-5. Start the application:
-```bash
-uvicorn app.main:app --reload
-```
+### Расчёт
+| Метод | Путь | Описание |
+|-------|------|----------|
+| POST | `/calculations/run/{group_id}` | Запустить расчёт |
+| GET | `/calculations/results/{group_name}` | Получить результаты (с метаданными плана) |
 
-## API Endpoints
+### Экспорт
+| Метод | Путь | Описание |
+|-------|------|----------|
+| GET | `/exports/red-diploma/{group_name}` | Скачать отчёт .xlsx |
 
-### Imports
-- `POST /imports/upload` - Upload Excel file
-- `GET /imports` - List imports
-- `GET /imports/{id}` - Get import details
-- `GET /imports/{id}/errors` - Get import errors
+### Студенты
+| Метод | Путь | Описание |
+|-------|------|----------|
+| GET | `/students` | Список студентов |
+| GET | `/students/{id}` | Детали студента |
 
-### Calculations
-- `POST /calculations/run/{group_id}` - Run calculation
-- `GET /calculations/results/{group_id}` - Get results
+## Поддерживаемые форматы Excel
 
-### Exports
-- `GET /exports/red-diploma/{group_id}` - Export Excel report
+### Ведомости (Группа 1.xls, Группа 2.xls)
+- Строка метаданных: факультет, форма, семестр, курс, группа
+- Таблица оценок: ФИО студента + оценки по дисциплинам
+- Таблица дисциплин внизу: контрольное мероприятие + тип контроля
 
-### Students
-- `GET /students` - List students
-- `GET /students/{id}` - Get student details
+### Учебные планы (План *.xls)
+- Лист `Титул_очн` — метаданные (уровень, квалификация, форма, срок, факультет, кафедра, направление, профиль)
+- Лист `Дисциплины` или `План` — перечень дисциплин с кодами, кафедрами, видами контроля
+- Поддержка бакалавриата, магистратуры, специалитета
 
-### System
-- `GET /health` - Health check
-- `GET /` - Root endpoint
+## Правила расчёта красного диплома
 
-## Business Rules
+Студент имеет право на красный диплом при выполнении всех условий:
 
-Student qualifies for honors diploma when:
+1. **Средний балл ≥ 4.75** (учитываются только экзамены, диф.зачёты, курсовые; зачёты, элективы и факультативы исключены)
+2. **Нет оценок «удовлетворительно»** среди учитываемых дисциплин
+3. **Доля «отлично» ≥ 75%** среди учитываемых дисциплин
+4. **ГИА — «отлично»** (государственный экзамен)
+5. **ВКР — «отлично»** (защита выпускной квалификационной работы)
 
-1. **GPA >= 4.75** (only non-elective, non-optional, non-pass grades)
-2. **No SATISFACTORY grades** in the calculation
-3. **State exam grade = EXCELLENT** (keywords: ГИА, Государственный экзамен)
-4. **VKR grade = EXCELLENT** (keywords: Защита ВКР, Подготовка к защите ВКР)
+### Маппинг оценок
 
-### Grade Mapping
-
-| Russian | English | Numeric |
-|---------|---------|---------|
+| Русская | Английская | Числовая |
+|---------|------------|----------|
 | отл | EXCELLENT | 5 |
 | хор | GOOD | 4 |
 | уд | SATISFACTORY | 3 |
-| зчт | PASS | excluded from GPA |
+| зчт | PASS | не учитывается |
 | н/д | NOT_DEFINED | null |
 
-## Excel File Types
+## Генерация тестовых данных
 
-### Student Grades (Группа 1.xls, Группа 2.xls)
-- Contains student grades table
-- Dynamic discipline columns
-- Discipline metadata table below
+Для генерации 8 семестровых ведомостей (по одному на семестр):
 
-### Curriculum (План АСУ-22-1б.xls)
-- Educational plan with disciplines
-- Contains semester, workload, elective flags
-
-### Student List (БИС-19-1б.xls)
-- Official student lists
-- Diploma distinction marks
-
-## Testing
-
-Run tests:
 ```bash
-pytest tests/ -v
+python generate_semesters.py
 ```
 
-Run with coverage:
-```bash
-pytest --cov=app tests/
-```
+Создаёт файлы в папке `mock_semesters/` в формате, совместимом с парсером.
 
-## Configuration
+## Конфигурация
 
-Environment variables (see `.env.example`):
+Переменные окружения (см. `.env`):
 
-- `DATABASE_URL` - PostgreSQL connection string
-- `POSTGRES_*` - PostgreSQL configuration
-- `APP_HOST`, `APP_PORT` - Server configuration
-- `LOG_LEVEL` - Logging level
-- `GPA_THRESHOLD` - Minimum GPA for diploma (default: 4.75)
-
-## License
-
-MIT
+| Переменная | Описание | По умолчанию |
+|------------|----------|--------------|
+| `DATABASE_URL` | Строка подключения к PostgreSQL | `postgresql+asyncpg://postgres:postgres@postgres:5432/dean_office` |
+| `APP_HOST` | Хост сервера | `0.0.0.0` |
+| `APP_PORT` | Порт сервера | `8000` |
+| `LOG_LEVEL` | Уровень логирования | `INFO` |
+| `GPA_THRESHOLD` | Минимальный GPA | `4.75` |
+| `POSTGRES_*` | Параметры БД | `postgres/postgres/dean_office` |

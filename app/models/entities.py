@@ -61,6 +61,10 @@ class Curriculum(Base):
     program_id: Mapped[str] = mapped_column(String(36), ForeignKey("programs.id"), nullable=False)
     education_form: Mapped[EducationForm] = mapped_column(SQLEnum(EducationForm), nullable=False)
     enrollment_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_of_study: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    department: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    program_profile: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    field_of_study: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     program: Mapped["Program"] = relationship(back_populates="curricula")
@@ -107,6 +111,7 @@ class Discipline(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     code: Mapped[str] = mapped_column(String(50), nullable=True)
+    department: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     semester: Mapped[int] = mapped_column(Integer, nullable=True)
     is_elective: Mapped[bool] = mapped_column(Boolean, default=False)
     is_optional: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -146,6 +151,7 @@ class StudentGrade(Base):
     import_session_id: Mapped[str] = mapped_column(String(36), ForeignKey("import_sessions.id"), nullable=True)
     grade: Mapped[GradeType] = mapped_column(SQLEnum(GradeType), nullable=False)
     grade_value: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    semester: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     student: Mapped["Student"] = relationship(back_populates="grades")

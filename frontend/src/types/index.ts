@@ -41,11 +41,22 @@ export interface StudentCalculationResult {
   vkr_grade: GradeType | null;
 }
 
+export interface CurriculumInfo {
+  field_of_study: string | null;
+  program_profile: string | null;
+  department: string | null;
+  duration_of_study: string | null;
+  education_form: string | null;
+  degree: string | null;
+}
+
 export interface CalculationResultsResponse {
   group_id: string;
+  group_name: string;
   total_students: number;
   qualified_count: number;
   results: StudentCalculationResult[];
+  curriculum: CurriculumInfo | null;
 }
 
 export interface UploadedFile {
@@ -56,6 +67,7 @@ export interface UploadedFile {
   status: 'uploading' | 'success' | 'error';
   progress: number;
   error?: string;
+  groupName?: string;
 }
 
 export interface ProcessingState {

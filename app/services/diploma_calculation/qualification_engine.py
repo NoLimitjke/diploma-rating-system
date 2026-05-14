@@ -25,13 +25,14 @@ class QualificationEngine:
         Check if student qualifies for honors diploma.
 
         Rules:
-        1. Ignore PASS disciplines
+        1. Ignore PASS disciplines (ordinary pass/fail)
         2. Ignore elective disciplines
         3. Ignore optional disciplines
         4. GPA >= 4.75
         5. No SATISFACTORY grades
-        6. State exam grade must be EXCELLENT
-        7. VKR grade must be EXCELLENT
+        6. >= 75% of grades are EXCELLENT (only counting exam/diff. exam/coursework)
+        7. State exam grade must be EXCELLENT
+        8. VKR grade must be EXCELLENT
 
         Returns:
             Tuple of (qualified: bool, reasons: list[str])
@@ -45,6 +46,9 @@ class QualificationEngine:
             reasons.append(f"Средний балл ниже {self.gpa_threshold}")
 
         has_satisfactory = False
+        total_countable = 0
+        excellent_count = 0
+
         for grade_info in grades:
             grade = grade_info.get("grade")
             is_elective = grade_info.get("is_elective", False)
@@ -58,13 +62,25 @@ class QualificationEngine:
             if grade == GradeType.NOT_DEFINED:
                 continue
 
+            total_countable += 1
+
             if grade == GradeType.SATISFACTORY:
                 has_satisfactory = True
                 reasons.append(f"Оценка \"удовлетворительно\" по дисциплине: {discipline_name}")
 
-        # Check for satisfactory grades - disqualifies for red diploma
+            if grade == GradeType.EXCELLENT:
+                excellent_count += 1
+
         if has_satisfactory:
             reasons.append("Есть оценки \"уд\" - не соответствует требованиям для красного диплома")
+
+        if total_countable > 0:
+            excellent_pct = excellent_count / total_countable * 100
+            if excellent_pct < 75:
+                reasons.append(
+                    f"Доля оценок \"отлично\" ({excellent_count}/{total_countable} = {excellent_pct:.1f}%) "
+                    f"ниже 75%"
+                )
 
         qualified = len(reasons) == 0
         return qualified, reasons

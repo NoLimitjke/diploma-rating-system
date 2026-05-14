@@ -1,6 +1,6 @@
 """Import-related Pydantic schemas."""
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, Field
 from app.models.enums import ImportState, FileType
 
@@ -29,7 +29,7 @@ class ImportListItem(BaseModel):
         from_attributes = True
 
 
-class ImportDetail(ImportDetail):
+class ImportDetail(BaseModel):
     """Import session detail."""
     id: str
     file_name: str
@@ -70,18 +70,49 @@ class ImportStateUpdate(BaseModel):
     processed_count: Optional[int] = None
 
 
-from pydantic import BaseModel as PydanticBaseModel
-
-class ImportDetail(PydanticBaseModel):
-    """Import session detail schema."""
+class DisciplineCode(BaseModel):
     id: str
-    file_name: str
-    file_type: FileType
-    state: ImportState
-    error_count: int
-    processed_count: int
-    created_at: datetime
-    updated_at: datetime
+    name: str
+    control_type: str
 
-    class Config:
-        from_attributes = True
+
+class StudentGrade(BaseModel):
+    discipline_name: str
+    control_type: str
+    grade: str
+    semester: Optional[int] = None
+
+
+class Student(BaseModel):
+    full_name: str
+    grades: List[StudentGrade]
+
+
+class GroupSheetData(BaseModel):
+    faculty: str
+    course: str
+    semester: str
+    group_name: str
+    students: List[Student]
+
+
+class PlanDiscipline(BaseModel):
+    department: str
+    code_discipline: str
+    name_discipline: str
+    control_type: str
+    semester: str
+
+
+class PlanData(BaseModel):
+    level_of_higher_education: Optional[str] = None
+    qualification: Optional[str] = None
+    model_of_study: Optional[str] = None
+    duration_of_study: Optional[str] = None
+    faculty: Optional[str] = None
+    department: Optional[str] = None
+    field_of_study: Optional[str] = None
+    program_profile: Optional[str] = None
+    mandatory_disciplines: List[PlanDiscipline]
+    practices: List[PlanDiscipline]
+    final_exams: List[PlanDiscipline]

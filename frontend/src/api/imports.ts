@@ -7,6 +7,7 @@ export interface UploadResponse {
   file_type: string;
   state: string;
   message: string;
+  group_name?: string;
 }
 
 export const importApi = {

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.logging import setup_logging
-from app.api.routes import imports, calculations, exports, students, system
+from app.api.routes import imports, calculations, exports, students, system, analyze
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -45,6 +45,7 @@ app.include_router(imports.router)
 app.include_router(calculations.router)
 app.include_router(exports.router)
 app.include_router(students.router)
+app.include_router(analyze.router)
 
 
 if __name__ == "__main__":
